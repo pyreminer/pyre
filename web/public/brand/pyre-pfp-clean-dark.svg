@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#0b0b0c"/>
+  <!-- Clean flat-minimal rounded keycap -->
+  <rect x="232" y="232" width="560" height="560" rx="128" fill="#a8ff1a"/>
+  <!-- Crisp single-form PYRE flame -->
+  <path d="M512 312 C512 312 642 424 642 536 C642 614 584 672 512 672 C440 672 382 614 382 536 C382 474 418 424 446 392 C442 428 460 448 474 458 C468 402 488 348 512 312 Z" fill="#0b0b0c"/>
+  <!-- Subtle inner ember cutout -->
+  <path d="M512 466 C512 466 566 512 566 558 C566 590 542 614 512 614 C482 614 458 590 458 558 C458 512 512 466 512 466 Z" fill="#a8ff1a"/>
+</svg>

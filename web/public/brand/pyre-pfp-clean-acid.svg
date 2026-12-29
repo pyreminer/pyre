@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#a8ff1a"/>
+  <!-- Pure bold PYRE flame silhouette -->
+  <path d="M512 224 C512 224 696 382 696 540 C696 650 614 732 512 732 C410 732 328 650 328 540 C328 452 380 382 420 338 C414 388 438 416 458 430 C450 350 478 274 512 224 Z" fill="#0b0b0c"/>
+  <!-- Clean inner flame cutout -->
+  <path d="M512 442 C512 442 588 506 588 572 C588 616 554 650 512 650 C470 650 436 616 436 572 C436 506 512 442 512 442 Z" fill="#a8ff1a"/>
+  <!-- Clean minimal base bar -->
+  <rect x="424" y="778" width="176" height="22" rx="11" fill="#0b0b0c"/>
+</svg>

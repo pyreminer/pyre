@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="capTop" x1="256" y1="54" x2="256" y2="404" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c4ff57"/>
+      <stop offset="35%" stop-color="#a8ff1a"/>
+      <stop offset="100%" stop-color="#8ae000"/>
+    </linearGradient>
+    <linearGradient id="capInner" x1="256" y1="74" x2="256" y2="386" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#b7ff3d"/>
+      <stop offset="100%" stop-color="#98f00a"/>
+    </linearGradient>
+    <linearGradient id="ember" x1="256" y1="192" x2="256" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff7a3d"/>
+      <stop offset="100%" stop-color="#ff5a1f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ground shadow -->
+  <rect x="52" y="96" width="408" height="372" rx="74" fill="#000000" opacity="0.45"/>
+
+  <!-- 3D Keycap extruded base (acid-side + ink outline) -->
+  <rect x="48" y="64" width="416" height="388" rx="68" fill="#5c9400" stroke="#0b0b0c" stroke-width="14"/>
+
+  <!-- Keycap top face -->
+  <rect x="48" y="48" width="416" height="356" rx="64" fill="url(#capTop)" stroke="#0b0b0c" stroke-width="14"/>
+
+  <!-- Inner keycap dish bevel -->
+  <rect x="74" y="72" width="364" height="304" rx="44" fill="url(#capInner)" stroke="#ffffff" stroke-opacity="0.38" stroke-width="4"/>
+
+  <!-- Geometric PYRE Flame (Outer Ink Silhouette) -->
+  <path
+    d="M256 102
+       C284 146 336 176 336 238
+       C336 284 301 316 256 316
+       C211 316 176 284 176 238
+       C176 206 192 178 212 156
+       C212 178 222 192 234 199
+       C230 164 238 130 256 102Z"
+    fill="#0b0b0c"
+  />
+
+  <!-- Hot Ember Core (#ff5a1f) -->
+  <path
+    d="M256 186
+       C274 210 294 226 294 256
+       C294 279 277 296 256 296
+       C235 296 218 279 218 256
+       C218 238 228 224 238 214
+       C238 226 244 233 251 237
+       C249 218 251 201 256 186Z"
+    fill="url(#ember)"
+  />
+
+  <!-- Inner bright spark -->
+  <path d="M256 242 L268 262 L256 278 L244 262 Z" fill="#a8ff1a"/>
+
+  <!-- Stacked Pyre Base Bars (Grid / Altar foundation) -->
+  <rect x="164" y="328" width="184" height="18" rx="4" fill="#0b0b0c"/>
+  <rect x="196" y="354" width="120" height="14" rx="4" fill="#0b0b0c"/>
+</svg>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="ghBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#121317"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <linearGradient id="ghCapTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c4ff57"/>
+      <stop offset="50%" stop-color="#a8ff1a"/>
+      <stop offset="100%" stop-color="#84d40a"/>
+    </linearGradient>
+    <linearGradient id="ghCapSide" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#65a305"/>
+      <stop offset="100%" stop-color="#365900"/>
+    </linearGradient>
+    <linearGradient id="ghEmber" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#ff9430"/>
+      <stop offset="100%" stop-color="#ff4d00"/>
+    </linearGradient>
+    <pattern id="ghDots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1.8" fill="#ffffff" fill-opacity="0.06"/>
+    </pattern>
+  </defs>
+
+  <!-- Crisp dark square background -->
+  <rect width="1024" height="1024" fill="url(#ghBg)"/>
+  <rect width="1024" height="1024" fill="url(#ghDots)"/>
+
+  <!-- Subtle tactical corner brackets (GitHub developer aesthetic) -->
+  <g stroke="#a8ff1a" stroke-width="10" fill="none" opacity="0.55">
+    <path d="M96 176 L96 96 L176 96"/>
+    <path d="M848 96 L928 96 L928 176"/>
+    <path d="M96 848 L96 928 L176 928"/>
+    <path d="M848 928 L928 928 L928 848"/>
+  </g>
+
+  <!-- Orange accent strip top -->
+  <rect x="392" y="92" width="240" height="12" fill="#ff5a1f"/>
+
+  <!-- Hard shadow -->
+  <rect x="242" y="252" width="564" height="564" rx="96" fill="#000000" opacity="0.72"/>
+
+  <!-- 3D Keycap Base (larger for crisp GitHub small avatars) -->
+  <rect x="230" y="226" width="564" height="572" rx="92" fill="url(#ghCapSide)" stroke="#0b0b0c" stroke-width="14"/>
+
+  <!-- 3D Keycap Top Face -->
+  <rect x="250" y="206" width="524" height="506" rx="74" fill="url(#ghCapTop)" stroke="#0b0b0c" stroke-width="12"/>
+  <rect x="274" y="228" width="476" height="462" rx="56" fill="none" stroke="#e4ffad" stroke-opacity="0.5" stroke-width="4"/>
+
+  <!-- Bold PYRE Flame -->
+  <path d="M512 284 C512 284 636 392 636 498 C636 574 582 628 512 628 C442 628 388 574 388 498 C388 438 424 390 450 360 C446 394 462 414 476 424 C470 370 490 318 512 284 Z" fill="#0b0b0c"/>
+  <path d="M512 406 C512 406 582 464 582 522 C582 562 550 594 512 594 C474 594 442 562 442 522 C442 488 462 460 480 442 C478 462 490 474 496 480 C492 452 500 426 512 406 Z" fill="url(#ghEmber)"/>
+  <path d="M512 492 C512 492 544 518 544 544 C544 562 530 576 512 576 C494 576 480 562 480 544 C480 518 512 492 512 492 Z" fill="#a8ff1a"/>
+
+  <!-- Tactile home-row bar -->
+  <rect x="436" y="654" width="152" height="16" rx="8" fill="#0b0b0c"/>
+</svg>

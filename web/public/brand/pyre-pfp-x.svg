@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#2a160c"/>
+      <stop offset="52%" stop-color="#141110"/>
+      <stop offset="100%" stop-color="#0b0b0c"/>
+    </radialGradient>
+    <radialGradient id="emberHalo" cx="50%" cy="50%" r="45%">
+      <stop offset="0%" stop-color="#ff5a1f" stop-opacity="0.32"/>
+      <stop offset="60%" stop-color="#a8ff1a" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0b0b0c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="capTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c4ff57"/>
+      <stop offset="50%" stop-color="#a8ff1a"/>
+      <stop offset="100%" stop-color="#87d80b"/>
+    </linearGradient>
+    <linearGradient id="capSide" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#69aa06"/>
+      <stop offset="100%" stop-color="#3c6400"/>
+    </linearGradient>
+    <linearGradient id="emberGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#ff9933"/>
+      <stop offset="100%" stop-color="#ff4800"/>
+    </linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="14" cy="14" r="1.4" fill="#ffffff" fill-opacity="0.06"/>
+    </pattern>
+  </defs>
+
+  <!-- Deep ink background + dot texture -->
+  <rect width="1024" height="1024" fill="url(#bgGlow)"/>
+  <rect width="1024" height="1024" fill="url(#dots)"/>
+  <circle cx="512" cy="512" r="440" fill="url(#emberHalo)"/>
+
+  <!-- Subtle ORE/PYRE orbital wireframe rings (safe inside circular crop) -->
+  <g fill="none" stroke-linecap="round">
+    <circle cx="512" cy="512" r="418" stroke="#ff5a1f" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="10 10"/>
+    <circle cx="512" cy="512" r="374" stroke="#ff8c38" stroke-opacity="0.34" stroke-width="1.5"/>
+    <ellipse cx="512" cy="512" rx="400" ry="340" transform="rotate(-24 512 512)" stroke="#ff5a1f" stroke-opacity="0.28" stroke-width="1.5"/>
+    <ellipse cx="512" cy="512" rx="400" ry="340" transform="rotate(24 512 512)" stroke="#a8ff1a" stroke-opacity="0.16" stroke-width="1.5"/>
+    <circle cx="512" cy="512" r="336" stroke="#a8ff1a" stroke-opacity="0.18" stroke-width="1.2" stroke-dasharray="4 14"/>
+  </g>
+
+  <!-- Ambient sparks -->
+  <circle cx="245" cy="285" r="5" fill="#ff7a2f" opacity="0.85"/>
+  <circle cx="790" cy="310" r="4" fill="#a8ff1a" opacity="0.8"/>
+  <circle cx="760" cy="740" r="5.5" fill="#ff5a1f" opacity="0.75"/>
+  <circle cx="268" cy="725" r="3.5" fill="#a8ff1a" opacity="0.65"/>
+
+  <!-- Hard offset shadow -->
+  <rect x="276" y="294" width="496" height="496" rx="88" fill="#000000" opacity="0.68"/>
+
+  <!-- 3D Mechanical Keycap Base -->
+  <rect x="264" y="268" width="496" height="504" rx="86" fill="url(#capSide)" stroke="#0b0b0c" stroke-width="12"/>
+
+  <!-- 3D Keycap Top Face -->
+  <rect x="282" y="250" width="460" height="444" rx="68" fill="url(#capTop)" stroke="#0b0b0c" stroke-width="10"/>
+
+  <!-- Top bevel highlight -->
+  <rect x="304" y="270" width="416" height="404" rx="52" fill="none" stroke="#e4ffad" stroke-opacity="0.5" stroke-width="4"/>
+
+  <!-- PYRE Flame Silhouette (centered, bold at all sizes) -->
+  <path d="M512 320 C512 320 622 414 622 508 C622 574 574 622 512 622 C450 622 402 574 402 508 C402 454 434 412 458 386 C454 416 468 434 480 442 C474 396 492 350 512 320 Z" fill="#0b0b0c"/>
+
+  <!-- Inner Orange Ember -->
+  <path d="M512 426 C512 426 574 476 574 528 C574 564 546 592 512 592 C478 592 450 564 450 528 C450 498 468 474 484 458 C482 476 492 486 498 492 C494 466 502 444 512 426 Z" fill="url(#emberGrad)"/>
+
+  <!-- Inner Acid Spark -->
+  <path d="M512 502 C512 502 540 524 540 548 C540 564 528 576 512 576 C496 576 484 564 484 548 C484 524 512 502 512 502 Z" fill="#a8ff1a"/>
+
+  <!-- Keycap tactile bar -->
+  <rect x="444" y="644" width="136" height="14" rx="7" fill="#0b0b0c"/>
+</svg>

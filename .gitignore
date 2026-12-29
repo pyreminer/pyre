@@ -1,0 +1,29 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+
+# Keeper runtime state (contains active commit-reveal seed)
+.keeper-state.json
+**/.keeper-state.json
+
+# Dependencies & Build Outputs
+node_modules/
+.next/
+out/
+cache/
+broadcast/
+.wrangler/
+next-env.d.ts
+
+# Foundry libraries (installed via `forge install`)
+contracts/lib/
+
+# OS & Editor
+.DS_Store
+*.log

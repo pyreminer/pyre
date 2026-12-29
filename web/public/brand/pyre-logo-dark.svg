@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" fill="none">
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1.5" fill="#f5f5f2" opacity="0.12"/>
+    </pattern>
+    <radialGradient id="glowL" cx="20%" cy="50%" r="36%">
+      <stop offset="0%" stop-color="#a8ff1a" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0b0b0c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowR" cx="85%" cy="30%" r="34%">
+      <stop offset="0%" stop-color="#ff5a1f" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0b0b0c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="capTop" x1="256" y1="54" x2="256" y2="404" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c4ff57"/>
+      <stop offset="35%" stop-color="#a8ff1a"/>
+      <stop offset="100%" stop-color="#8ae000"/>
+    </linearGradient>
+    <linearGradient id="capInner" x1="256" y1="74" x2="256" y2="386" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#b7ff3d"/>
+      <stop offset="100%" stop-color="#98f00a"/>
+    </linearGradient>
+    <linearGradient id="ember" x1="256" y1="192" x2="256" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff7a3d"/>
+      <stop offset="100%" stop-color="#ff5a1f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Deep Ink Background -->
+  <rect width="1200" height="400" fill="#0b0b0c"/>
+  <rect width="1200" height="400" fill="url(#dots)"/>
+  <rect width="1200" height="400" fill="url(#glowL)"/>
+  <rect width="1200" height="400" fill="url(#glowR)"/>
+
+  <!-- Corner registration ticks -->
+  <path d="M24 44 V24 H44 M1156 24 H1176 V44 M1176 356 V376 H1156 M44 376 H24 V356" stroke="#a8ff1a" stroke-opacity="0.4" stroke-width="4"/>
+
+  <!-- Left: 3D PYRE Keycap Mark -->
+  <g transform="translate(88, 62) scale(0.54)">
+    <rect x="52" y="96" width="408" height="372" rx="74" fill="#000000" opacity="0.65"/>
+    <rect x="48" y="64" width="416" height="388" rx="68" fill="#5c9400" stroke="#0b0b0c" stroke-width="14"/>
+    <rect x="48" y="48" width="416" height="356" rx="64" fill="url(#capTop)" stroke="#0b0b0c" stroke-width="14"/>
+    <rect x="74" y="72" width="364" height="304" rx="44" fill="url(#capInner)" stroke="#ffffff" stroke-opacity="0.4" stroke-width="4"/>
+    <path
+      d="M256 102 C284 146 336 176 336 238 C336 284 301 316 256 316 C211 316 176 284 176 238 C176 206 192 178 212 156 C212 178 222 192 234 199 C230 164 238 130 256 102Z"
+      fill="#0b0b0c"
+    />
+    <path
+      d="M256 186 C274 210 294 226 294 256 C294 279 277 296 256 296 C235 296 218 279 218 256 C218 238 228 224 238 214 C238 226 244 233 251 237 C249 218 251 201 256 186Z"
+      fill="url(#ember)"
+    />
+    <path d="M256 242 L268 262 L256 278 L244 262 Z" fill="#a8ff1a"/>
+    <rect x="164" y="328" width="184" height="18" rx="4" fill="#0b0b0c"/>
+    <rect x="196" y="354" width="120" height="14" rx="4" fill="#0b0b0c"/>
+  </g>
+
+  <!-- Pure Vector Condensed Geometric Wordmark: P Y R E -->
+  <g fill="#f5f5f2" transform="translate(415, 102)">
+    <!-- P -->
+    <path d="M0 0 H98 C126 0 144 18 144 48 V78 C144 108 126 126 98 126 H44 V188 H0 V0 Z M44 38 V88 H88 C96 88 100 84 100 76 V50 C100 42 96 38 88 38 H44 Z"/>
+    <!-- Y -->
+    <path d="M168 0 H216 L248 76 L280 0 H328 L270 120 V188 H226 V120 L168 0 Z"/>
+    <!-- R -->
+    <path d="M356 0 H456 C484 0 502 18 502 48 V74 C502 98 489 114 468 120 L508 188 H458 L424 126 H400 V188 H356 V0 Z M400 38 V88 H446 C454 88 458 84 458 76 V50 C458 42 454 38 446 38 H400 Z"/>
+    <!-- E -->
+    <path d="M534 0 H668 V38 H578 V74 H654 V112 H578 V150 H670 V188 H534 V0 Z"/>
+  </g>
+
+  <!-- Tilted Orange Stamp Tag + Acid Accent Line -->
+  <g transform="translate(415, 314)">
+    <rect x="0" y="0" width="114" height="30" fill="#ff5a1f" transform="rotate(-1.2)"/>
+    <text x="14" y="21" fill="#0b0b0c" font-family="ui-monospace, Menlo, monospace" font-weight="800" font-size="16" letter-spacing="1.5">ON INK</text>
+    <rect x="134" y="12" width="160" height="6" fill="#a8ff1a"/>
+    <text x="312" y="20" fill="#a9abb0" font-family="ui-monospace, Menlo, monospace" font-weight="600" font-size="15" letter-spacing="2">5X5 GRID MINING</text>
+  </g>
+</svg>
