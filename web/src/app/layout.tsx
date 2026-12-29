@@ -6,6 +6,23 @@ export const metadata: Metadata = {
   title: "PYRE — On-Chain Grid Mining on Ink",
   description:
     "Deploy ETH on a 5×5 mechanical board every 60 seconds. Win ETH + $PYRE, hit the Motherlode, and fuel automated buyback & burn on Ink.",
+  metadataBase: new URL("https://pyreminer.com"),
+  openGraph: {
+    title: "PYRE — On-Chain Grid Mining on Ink",
+    description:
+      "5×5 Grid Mining & Deflationary Store of Value on Ink. Win ETH + $PYRE, hit the Motherlode, and fuel 90% Buyback & Burn.",
+    url: "https://pyreminer.com",
+    siteName: "PYRE Protocol",
+    images: [{ url: "/brand/pyre-banner-clean.png", width: 1500, height: 500, alt: "PYRE Protocol" }],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PYRE — On-Chain Grid Mining on Ink",
+    description:
+      "5×5 Grid Mining & Deflationary Store of Value on Ink.",
+    images: ["/brand/pyre-banner-clean.png"],
+  },
 };
 
 export default function RootLayout({

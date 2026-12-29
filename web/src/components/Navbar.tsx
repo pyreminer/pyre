@@ -49,9 +49,9 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
             className="flex items-center gap-3 text-left group"
           >
             <img
-              src="/brand/pyre-mark-transparent.svg"
+              src="/brand/pyre-mark-clean.svg"
               alt="PYRE"
-              className="h-10 w-10 transition-transform group-hover:scale-105"
+              className="h-9 w-9 transition-transform group-hover:scale-105"
             />
             <div className="flex items-baseline gap-2.5">
               <span className="font-head text-3xl font-black leading-none tracking-tight text-[#f5f5f2]">
