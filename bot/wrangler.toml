@@ -1,0 +1,18 @@
+name = "pyre-keeper"
+main = "src/worker.ts"
+compatibility_date = "2025-05-01"
+compatibility_flags = ["nodejs_compat"]
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+RPC_URL = "https://rpc-gel.inkonchain.com"
+CHAIN_ID = "57073"
+BOARD_ADDRESS = "0x6491757a6b03A5e3f1fB849b8d9FC5ca362512eD"
+TREASURY_ADDRESS = "0x713E6D21B62af09e31288039c72ff998ca22caba"
+BUYBACK_THRESHOLD_ETH = "0.05"
+
+[[kv_namespaces]]
+binding = "PYRE_KEEPER_STATE"
+id = "619d7903304f4e1e871447298b347ba2"

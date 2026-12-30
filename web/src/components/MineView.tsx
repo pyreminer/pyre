@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   useAccount,
   useReadContract,
@@ -68,6 +68,17 @@ export function MineView() {
   const motherlode = boardData ? boardData[5] : 0n;
   const squareEth = boardData ? boardData[6] : Array(25).fill(0n);
   const squareMiners = boardData ? boardData[7] : Array(25).fill(0);
+
+  const lastKeeperPingRef = useRef<bigint>(0n);
+  useEffect(() => {
+    if (!IS_DEPLOYED || startTime <= 0 || endTime <= 0) return;
+    if (nowSec >= endTime && lastKeeperPingRef.current !== roundId) {
+      lastKeeperPingRef.current = roundId;
+      fetch("https://pyre-keeper.quivertrade1.workers.dev/tick", {
+        method: "POST",
+      }).catch(() => {});
+    }
+  }, [nowSec, startTime, endTime, roundId]);
 
   const { data: mySquares } = useReadContract({
     address: CONTRACTS.board,
