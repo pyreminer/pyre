@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   useAccount,
+  usePublicClient,
   useReadContract,
   useWriteContract,
   useWaitForTransactionReceipt,
 } from "wagmi";
-import { formatEther, parseEther } from "viem";
+import { formatEther, parseAbiItem, parseEther } from "viem";
 import { ACTIVE_CHAIN, CONTRACTS, IS_DEPLOYED } from "@/lib/chains";
 import { PYRE_BOARD_ABI, PYRE_TOKEN_ABI } from "@/lib/abis";
 import {
@@ -22,7 +23,25 @@ import {
   CheckCircle2,
   ShieldAlert,
   Trophy,
+  User,
+  LayoutGrid,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
+
+const DEPLOYED_EVENT = parseAbiItem(
+  "event Deployed(uint256 indexed roundId, address indexed miner, uint32 squareMask, uint256 ethPerSquare, uint256 totalEth)"
+);
+
+function popcount25(mask: number): number {
+  let c = 0;
+  let m = mask & 0x1ffffff;
+  while (m) {
+    c += m & 1;
+    m >>= 1;
+  }
+  return c;
+}
 
 const LABELS = [
   "A1", "A2", "A3", "A4", "A5",
@@ -36,7 +55,12 @@ const PREVIEW_MASK = 0b0010101001010100101010011;
 
 export function MineView() {
   const { address, isConnected } = useAccount();
+  const publicClient = usePublicClient({ chainId: ACTIVE_CHAIN.id });
   const [selected, setSelected] = useState<Set<number>>(() => new Set([12]));
+  const [roundMiners, setRoundMiners] = useState<
+    { miner: string; squares: number; totalEth: bigint }[]
+  >([]);
+  const [minersPage, setMinersPage] = useState(0);
   const [ethPerSquareStr, setEthPerSquareStr] = useState("0.001");
   const [panelTab, setPanelTab] = useState<"manual" | "auto">("manual");
   const [autoRandom, setAutoRandom] = useState(true);
@@ -179,6 +203,63 @@ export function MineView() {
       clearInterval(id);
     };
   }, [isSettling, roundId, refetchBoard, refetchRecent, refetchMiner, refetchCheckpointed]);
+
+  // Fetch live miners list for the active round from on-chain Deployed events
+  useEffect(() => {
+    if (!IS_DEPLOYED || !publicClient || roundId === 0n) return;
+    if (totalDeployed === 0n) {
+      setRoundMiners([]);
+      setMinersPage(0);
+      return;
+    }
+    let active = true;
+    const loadMiners = async () => {
+      try {
+        const latest = await publicClient.getBlockNumber();
+        const fromBlock = latest > 600n ? latest - 600n : 0n;
+        const logs = await publicClient.getLogs({
+          address: CONTRACTS.board,
+          event: DEPLOYED_EVENT,
+          args: { roundId },
+          fromBlock,
+          toBlock: latest,
+        });
+        if (!active) return;
+        const byMiner = new Map<string, { mask: number; totalEth: bigint }>();
+        for (const lg of logs) {
+          const m = lg.args.miner;
+          if (!m) continue;
+          const key = m.toLowerCase();
+          const prev = byMiner.get(key) || { mask: 0, totalEth: 0n };
+          byMiner.set(key, {
+            mask: prev.mask | Number(lg.args.squareMask ?? 0),
+            totalEth: prev.totalEth + (lg.args.totalEth ?? 0n),
+          });
+        }
+        const list = Array.from(byMiner.entries())
+          .map(([miner, v]) => ({
+            miner,
+            squares: popcount25(v.mask),
+            totalEth: v.totalEth,
+          }))
+          .sort((a, b) => (b.totalEth > a.totalEth ? 1 : b.totalEth < a.totalEth ? -1 : 0));
+        setRoundMiners(list);
+      } catch {
+        // ignore transient RPC log errors
+      }
+    };
+    loadMiners();
+    return () => {
+      active = false;
+    };
+  }, [publicClient, roundId, totalDeployed]);
+
+  const MINERS_PER_PAGE = 10;
+  const totalMinerPages = Math.max(1, Math.ceil(roundMiners.length / MINERS_PER_PAGE));
+  const pagedMiners = roundMiners.slice(
+    minersPage * MINERS_PER_PAGE,
+    (minersPage + 1) * MINERS_PER_PAGE
+  );
 
   // Instant UI refresh as soon as any user transaction confirms on-chain
   useEffect(() => {
@@ -862,6 +943,92 @@ export function MineView() {
               Claiming unrefined <span className="text-[#f5f5f2] font-semibold">$PYRE</span> pays a{" "}
               <span className="text-[#ff5a1f] font-semibold">10% refining fee</span> redistributed to all other miners holding unrefined $PYRE.
             </p>
+          </div>
+
+          {/* Live Round Miners List (ORE-style) */}
+          <div className="ink-card p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="font-mono-num text-xs font-bold uppercase tracking-wider text-[#a9abb0] border-b border-dashed border-[#3a3d45] pb-0.5">
+                MINERS ({roundMiners.length})
+              </span>
+              <span className="font-mono-num text-[10px] font-bold uppercase text-[#85878c]">
+                ROUND {isBoardLoaded ? `#${roundId.toString()}` : "#…"}
+              </span>
+            </div>
+
+            {roundMiners.length === 0 ? (
+              <p className="py-3 text-center font-mono-num text-xs text-[#6f7278]">
+                No miners in this round yet. Deploy ETH to start the countdown!
+              </p>
+            ) : (
+              <div className="divide-y divide-[#1f2127]">
+                {pagedMiners.map((m) => {
+                  const isMe = address && m.miner === address.toLowerCase();
+                  return (
+                    <a
+                      key={m.miner}
+                      href={`https://explorer.inkonchain.com/address/${m.miner}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between py-2.5 hover:bg-[#16181d] px-1.5 -mx-1.5 transition"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${
+                            isMe
+                              ? "border-[#a8ff1a] bg-[#a8ff1a]/15 text-[#a8ff1a]"
+                              : "border-[#2f323a] bg-[#1a1c22] text-[#a9abb0]"
+                          }`}
+                        >
+                          <User className="h-3.5 w-3.5" />
+                        </div>
+                        <span className="truncate font-mono-num text-xs font-semibold text-[#f5f5f2]">
+                          {m.miner.slice(0, 6)}…{m.miner.slice(-4)}
+                        </span>
+                        {isMe && (
+                          <span className="bg-[#a8ff1a] px-1.5 py-0.5 font-mono-num text-[9px] font-black text-[#0b0b0c]">
+                            YOU
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0 font-mono-num text-xs">
+                        <span className="flex items-center gap-1 text-[#a9abb0]">
+                          <LayoutGrid className="h-3 w-3 text-[#6f7278]" />
+                          {m.squares}
+                        </span>
+                        <span className="font-bold text-[#f5f5f2] min-w-[74px] text-right">
+                          {Number(formatEther(m.totalEth)).toFixed(4)}{" "}
+                          <span className="text-[10px] text-[#a8ff1a]">ETH</span>
+                        </span>
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+
+            {totalMinerPages > 1 && (
+              <div className="flex items-center justify-center gap-2 pt-1">
+                <button
+                  onClick={() => setMinersPage((p) => Math.max(0, p - 1))}
+                  disabled={minersPage === 0}
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-[#2f323a] bg-[#141518] text-[#f5f5f2] hover:border-[#a8ff1a] disabled:opacity-30"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <span className="font-mono-num text-[10px] text-[#a9abb0]">
+                  {minersPage + 1} / {totalMinerPages}
+                </span>
+                <button
+                  onClick={() => setMinersPage((p) => Math.min(totalMinerPages - 1, p + 1))}
+                  disabled={minersPage >= totalMinerPages - 1}
+                  className="flex h-7 w-7 items-center justify-center rounded-full border border-[#2f323a] bg-[#141518] text-[#f5f5f2] hover:border-[#a8ff1a] disabled:opacity-30"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
