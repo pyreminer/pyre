@@ -2,6 +2,7 @@ import {
   createPublicClient,
   createWalletClient,
   defineChain,
+  encodePacked,
   formatEther,
   http,
   keccak256,
@@ -92,6 +93,11 @@ async function loadState(kv: KVNamespace): Promise<KeeperState> {
 
 async function saveState(kv: KVNamespace, state: KeeperState): Promise<void> {
   await kv.put(STATE_KEY, JSON.stringify(state));
+}
+
+function deterministicSeed(privateKey: string, roundId: bigint): Hex {
+  const pk = (privateKey.startsWith("0x") ? privateKey : `0x${privateKey}`) as Hex;
+  return keccak256(encodePacked(["bytes32", "string", "uint256"], [pk, "pyre-seed-v1", roundId]));
 }
 
 let inFlightTick: Promise<Record<string, unknown>> | null = null;
@@ -196,23 +202,26 @@ async function executeTick(env: Env): Promise<Record<string, unknown>> {
         functionName: "currentSeedHash",
       });
 
-      // Recover from backup key if previous tick timed out after broadcast
-      let revealSeed = state.currentSeed;
-      if (keccak256(revealSeed) !== onChainHash) {
+      // Deterministic seed first (zero KV latency / zero edge cache stale issues),
+      // with KV fallback for the single transition round from legacy random seeds.
+      const detSeed = deterministicSeed(env.KEEPER_PRIVATE_KEY, roundId);
+      let revealSeed: Hex | null = null;
+      if (keccak256(detSeed) === onChainHash) {
+        revealSeed = detSeed;
+      } else if (keccak256(state.currentSeed) === onChainHash) {
+        revealSeed = state.currentSeed;
+      } else {
         const backup = (await env.PYRE_KEEPER_STATE.get(`seed_backup_${roundId}`)) as Hex | null;
         if (backup && keccak256(backup) === onChainHash) {
           revealSeed = backup;
         }
       }
 
-      if (keccak256(revealSeed) !== onChainHash) {
+      if (!revealSeed) {
         actions.push("seed_mismatch");
       } else {
-        const nextSeed = randomSeed();
+        const nextSeed = deterministicSeed(env.KEEPER_PRIVATE_KEY, roundId + 1n);
         const nextSeedHash = keccak256(nextSeed);
-        await env.PYRE_KEEPER_STATE.put(`seed_backup_${roundId + 1n}`, nextSeed, {
-          expirationTtl: 86400,
-        });
 
         try {
           const tx = await walletClient.writeContract({
@@ -225,8 +234,6 @@ async function executeTick(env: Env): Promise<Record<string, unknown>> {
           if (receipt.status !== "success") {
             throw new Error(`resetRound reverted: ${tx}`);
           }
-          state.currentSeed = nextSeed;
-          await saveState(env.PYRE_KEEPER_STATE, state);
           actions.push(`resetRound:${roundId}:${tx}`);
         } catch (err) {
           const msg = (err as Error).message || "";
