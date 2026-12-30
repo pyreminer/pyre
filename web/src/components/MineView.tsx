@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   useAccount,
   useReadContract,
@@ -52,13 +52,13 @@ export function MineView() {
 
   const { writeContractAsync, isPending } = useWriteContract();
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
-  useWaitForTransactionReceipt({ hash: txHash });
+  const { isSuccess: txConfirmed } = useWaitForTransactionReceipt({ hash: txHash });
 
-  const { data: boardData } = useReadContract({
+  const { data: boardData, refetch: refetchBoard } = useReadContract({
     address: CONTRACTS.board,
     abi: PYRE_BOARD_ABI,
     functionName: "getCurrentBoard",
-    query: { enabled: IS_DEPLOYED, refetchInterval: 3000 },
+    query: { enabled: IS_DEPLOYED, refetchInterval: 2500 },
   });
 
   const roundId = boardData ? boardData[0] : 1n;
@@ -70,39 +70,30 @@ export function MineView() {
   const squareEth = boardData ? boardData[6] : Array(25).fill(0n);
   const squareMiners = boardData ? boardData[7] : Array(25).fill(0);
 
-  const lastKeeperPingRef = useRef<bigint>(0n);
-  useEffect(() => {
-    if (!IS_DEPLOYED || startTime <= 0 || endTime <= 0) return;
-    if (nowSec >= endTime && lastKeeperPingRef.current !== roundId) {
-      lastKeeperPingRef.current = roundId;
-      fetch("https://pyre-keeper.quivertrade1.workers.dev/tick", {
-        method: "POST",
-      }).catch(() => {});
-    }
-  }, [nowSec, startTime, endTime, roundId]);
+  const isSettling = IS_DEPLOYED && startTime > 0 && endTime > 0 && nowSec >= endTime;
 
-  const { data: mySquares } = useReadContract({
+  const { data: mySquares, refetch: refetchMySquares } = useReadContract({
     address: CONTRACTS.board,
     abi: PYRE_BOARD_ABI,
     functionName: "getMinerCurrentSquares",
     args: address ? [address, roundId] : undefined,
-    query: { enabled: IS_DEPLOYED && !!address, refetchInterval: 3000 },
+    query: { enabled: IS_DEPLOYED && !!address, refetchInterval: 2500 },
   });
 
-  const { data: minerData } = useReadContract({
+  const { data: minerData, refetch: refetchMiner } = useReadContract({
     address: CONTRACTS.board,
     abi: PYRE_BOARD_ABI,
     functionName: "miners",
     args: address ? [address] : undefined,
-    query: { enabled: IS_DEPLOYED && !!address, refetchInterval: 4000 },
+    query: { enabled: IS_DEPLOYED && !!address, refetchInterval: 2500 },
   });
 
-  const { data: pendingRefined = 0n } = useReadContract({
+  const { data: pendingRefined = 0n, refetch: refetchPending } = useReadContract({
     address: CONTRACTS.board,
     abi: PYRE_BOARD_ABI,
     functionName: "pendingRefinedPyre",
     args: address ? [address] : undefined,
-    query: { enabled: IS_DEPLOYED && !!address, refetchInterval: 4000 },
+    query: { enabled: IS_DEPLOYED && !!address, refetchInterval: 2500 },
   });
 
   const { data: autoCfg } = useReadContract({
@@ -120,12 +111,12 @@ export function MineView() {
     query: { enabled: IS_DEPLOYED, refetchInterval: 8000 },
   });
 
-  const { data: recentRounds } = useReadContract({
+  const { data: recentRounds, refetch: refetchRecent } = useReadContract({
     address: CONTRACTS.board,
     abi: PYRE_BOARD_ABI,
     functionName: "getRecentRounds",
     args: [1n],
-    query: { enabled: IS_DEPLOYED && roundId > 1n, refetchInterval: 4000 },
+    query: { enabled: IS_DEPLOYED && roundId > 1n, refetchInterval: 3000 },
   });
 
   const lastRound = recentRounds && recentRounds.length > 0 && recentRounds[0].settled ? recentRounds[0] : null;
@@ -152,13 +143,49 @@ export function MineView() {
   const needsCheckpoint =
     IS_DEPLOYED && lastDeployedRound > 0n && lastDeployedRound < roundId;
 
-  const { data: lastRoundCheckpointed } = useReadContract({
+  const { data: lastRoundCheckpointed, refetch: refetchCheckpointed } = useReadContract({
     address: CONTRACTS.board,
     abi: PYRE_BOARD_ABI,
     functionName: "isCheckpointed",
     args: address && needsCheckpoint ? [lastDeployedRound, address] : undefined,
-    query: { enabled: !!address && needsCheckpoint, refetchInterval: 4000 },
+    query: { enabled: !!address && needsCheckpoint, refetchInterval: 2500 },
   });
+
+  // Auto-trigger & retry Keeper Worker every 3s while a round is at 0s waiting to settle
+  useEffect(() => {
+    if (!isSettling) return;
+    let cancelled = false;
+    const ping = async () => {
+      try {
+        await fetch("https://pyre-keeper.quivertrade1.workers.dev/tick", { method: "POST" });
+        if (!cancelled) {
+          refetchBoard();
+          refetchRecent();
+          refetchMiner();
+          refetchCheckpointed();
+        }
+      } catch {
+        // retry on next tick
+      }
+    };
+    ping();
+    const id = setInterval(ping, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [isSettling, roundId, refetchBoard, refetchRecent, refetchMiner, refetchCheckpointed]);
+
+  // Instant UI refresh as soon as any user transaction confirms on-chain
+  useEffect(() => {
+    if (!txConfirmed) return;
+    refetchBoard();
+    refetchMySquares();
+    refetchMiner();
+    refetchPending();
+    refetchRecent();
+    refetchCheckpointed();
+  }, [txConfirmed, txHash, refetchBoard, refetchMySquares, refetchMiner, refetchPending, refetchRecent, refetchCheckpointed]);
 
   const showCheckpointBtn = needsCheckpoint && lastRoundCheckpointed === false;
   const claimableEth = minerData ? minerData[0] : 0n;
@@ -341,8 +368,12 @@ export function MineView() {
             <span className="font-head text-4xl font-black leading-none text-[#f5f5f2]">
               #{roundId.toString()}
             </span>
-            <span className="font-mono-num text-sm font-bold text-[#a8ff1a]">
-              {`${timeLeft}s`}
+            <span
+              className={`font-mono-num text-sm font-bold ${
+                isSettling ? "text-[#ff5a1f] animate-pulse" : "text-[#a8ff1a]"
+              }`}
+            >
+              {isSettling ? "SETTLING…" : `${timeLeft}s`}
             </span>
           </div>
           <div className="mt-3 h-2 w-full border border-[#2d2f36] bg-[#0b0b0c]">
@@ -660,11 +691,19 @@ export function MineView() {
 
                   <button
                     onClick={handleDeploy}
-                    disabled={isPending || !isConnected || selected.size === 0 || ethPerSqWei < parseEther("0.0001")}
+                    disabled={
+                      isPending ||
+                      !isConnected ||
+                      isSettling ||
+                      selected.size === 0 ||
+                      ethPerSqWei < parseEther("0.0001")
+                    }
                     className="keycap keycap-acid w-full py-3 font-head text-2xl font-black tracking-wide disabled:opacity-40"
                   >
                     {!isConnected
                       ? "CONNECT WALLET"
+                      : isSettling
+                      ? "SETTLING ROUND…"
                       : isPending
                       ? "CONFIRMING…"
                       : `DEPLOY ${Number(formatEther(totalDeployCost)).toFixed(4)} ETH`}
@@ -767,12 +806,19 @@ export function MineView() {
                 <button
                   onClick={handleCheckpoint}
                   disabled={isPending}
-                  className="flex items-center gap-1 bg-[#a8ff1a] px-2.5 py-1 font-mono-num text-[10px] font-bold text-[#0b0b0c] hover:bg-[#bdf954] transition"
+                  className="flex items-center gap-1 bg-[#a8ff1a] px-2.5 py-1 font-mono-num text-[10px] font-bold text-[#0b0b0c] hover:bg-[#bdf954] transition animate-pulse"
                 >
                   <CheckCircle2 className="h-3 w-3" /> CHECKPOINT #{lastDeployedRound.toString()}
                 </button>
               )}
             </div>
+
+            {showCheckpointBtn && (
+              <div className="border-2 border-[#a8ff1a] bg-[#a8ff1a]/10 px-3 py-2 font-mono-num text-[11px] text-[#a8ff1a]">
+                Round #{lastDeployedRound.toString()} settled — tap{" "}
+                <strong>CHECKPOINT #{lastDeployedRound.toString()}</strong> (or deploy next round) to credit your ETH &amp; $PYRE rewards.
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-3">
               <div className="border-2 border-[#2a2c33] bg-[#0b0b0c] p-3">
