@@ -6,7 +6,7 @@ import { ACTIVE_CHAIN, CONTRACTS } from "@/lib/chains";
 import { formatEther } from "viem";
 import { Wallet, AlertTriangle, LogOut, Smartphone, Globe, X } from "lucide-react";
 
-export type TabKey = "home" | "mine" | "stake" | "explore" | "learn";
+export type TabKey = "home" | "mine" | "trade" | "stake" | "explore" | "learn";
 
 interface NavbarProps {
   activeTab: TabKey;
@@ -79,6 +79,7 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
 
   const tabs: { key: TabKey; label: string }[] = [
     { key: "mine", label: "MINE" },
+    { key: "trade", label: "TRADE" },
     { key: "stake", label: "STAKE" },
     { key: "explore", label: "EXPLORE" },
     { key: "learn", label: "LEARN" },
@@ -197,7 +198,7 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
           <button
             key={t.key}
             onClick={() => onSelectTab(t.key)}
-            className={`flex-1 py-1.5 font-head text-lg font-black tracking-wide transition ${
+            className={`flex-1 py-1.5 font-head text-base font-black tracking-wide transition ${
               activeTab === t.key
                 ? "bg-[#a8ff1a] text-[#0b0b0c]"
                 : "bg-[#151619] text-[#a9abb0]"

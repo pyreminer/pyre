@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Navbar, type TabKey } from "@/components/Navbar";
 import { HomeView } from "@/components/HomeView";
 import { MineView } from "@/components/MineView";
+import { TradeView } from "@/components/TradeView";
 import { StakeView } from "@/components/StakeView";
 import { ExploreView } from "@/components/ExploreView";
 import { LearnView } from "@/components/LearnView";
@@ -14,7 +15,7 @@ export default function HomePage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab") as TabKey | null;
-    if (tab && ["home", "mine", "stake", "explore", "learn"].includes(tab)) {
+    if (tab && ["home", "mine", "trade", "stake", "explore", "learn"].includes(tab)) {
       setActiveTab(tab);
     }
   }, []);
@@ -30,6 +31,7 @@ export default function HomePage() {
       ) : (
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           {activeTab === "mine" && <MineView />}
+          {activeTab === "trade" && <TradeView />}
           {activeTab === "stake" && <StakeView />}
           {activeTab === "explore" && <ExploreView />}
           {activeTab === "learn" && <LearnView onNavigate={setActiveTab} />}

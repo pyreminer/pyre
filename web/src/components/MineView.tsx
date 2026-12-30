@@ -210,11 +210,18 @@ export function MineView() {
   const handleDeploy = async () => {
     if (!IS_DEPLOYED) {
       setStatusMsg(
-        `Preview mode: ${selected.size} keys pressed (${formatEther(totalDeployCost)} ETH). Fund Ink Sepolia deployer to go live.`
+        `Preview mode: ${selected.size} keys pressed (${formatEther(totalDeployCost)} ETH).`
       );
       return;
     }
-    if (!isConnected || selected.size === 0 || totalDeployCost === 0n) return;
+    if (!isConnected) {
+      setStatusMsg("Connect your wallet first to deploy.");
+      return;
+    }
+    if (selected.size === 0 || ethPerSqWei < parseEther("0.0001")) {
+      setStatusMsg("Minimum deploy is 0.0001 ETH per key.");
+      return;
+    }
     try {
       setStatusMsg(null);
       const h = await writeContractAsync({
@@ -234,7 +241,7 @@ export function MineView() {
 
   const handleConfigureAuto = async (enable: boolean) => {
     if (!IS_DEPLOYED) {
-      setStatusMsg("Preview mode: Auto-Mine activates once contracts are live on Ink Sepolia.");
+      setStatusMsg("Preview mode: Auto-Mine is disabled.");
       return;
     }
     if (!isConnected) return;
@@ -317,7 +324,7 @@ export function MineView() {
           <div className="flex items-center gap-3 px-4 py-2.5 text-xs font-medium text-[#0b0b0c]">
             <ShieldAlert className="h-4 w-4 shrink-0 text-[#ff5a1f]" />
             <span>
-              <strong>TESTNET PREVIEW MODE</strong> — Contracts compiled &amp; tested. Send Ink Sepolia ETH to deployer to go live on-chain.
+              <strong>PREVIEW MODE</strong> — Connect to {ACTIVE_CHAIN.name} to mine live on-chain.
             </span>
           </div>
         </div>
@@ -653,10 +660,12 @@ export function MineView() {
 
                   <button
                     onClick={handleDeploy}
-                    disabled={isPending || selected.size === 0 || totalDeployCost === 0n}
+                    disabled={isPending || !isConnected || selected.size === 0 || ethPerSqWei < parseEther("0.0001")}
                     className="keycap keycap-acid w-full py-3 font-head text-2xl font-black tracking-wide disabled:opacity-40"
                   >
-                    {isPending
+                    {!isConnected
+                      ? "CONNECT WALLET"
+                      : isPending
                       ? "CONFIRMING…"
                       : `DEPLOY ${Number(formatEther(totalDeployCost)).toFixed(4)} ETH`}
                   </button>

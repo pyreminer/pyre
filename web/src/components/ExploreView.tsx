@@ -137,7 +137,7 @@ export function ExploreView() {
             <span className="text-xl text-[#f5f5f2]">ETH</span>
           </div>
           <div className="mt-1.5 font-mono-num text-[10px] text-[#85878c]">
-            PENDING UNISWAP V3 BURN
+            90% BURN · 10% STAKING YIELD
           </div>
         </div>
       </div>
@@ -161,6 +161,7 @@ export function ExploreView() {
                 <th className="px-4 py-2.5 font-bold">Round</th>
                 <th className="px-4 py-2.5 font-bold">Winning Key</th>
                 <th className="px-4 py-2.5 font-bold">Mode</th>
+                <th className="px-4 py-2.5 font-bold">Winner</th>
                 <th className="px-4 py-2.5 font-bold">Total ETH</th>
                 <th className="px-4 py-2.5 font-bold">PYRE Reward</th>
                 <th className="px-4 py-2.5 font-bold">Motherlode</th>
@@ -169,12 +170,15 @@ export function ExploreView() {
             <tbody className="divide-y divide-[#c3c7cc] font-mono-num text-[#0b0b0c]">
               {recentRounds.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center font-sans text-sm text-[#55565a]">
+                  <td colSpan={7} className="px-4 py-10 text-center font-sans text-sm text-[#55565a]">
                     No settled rounds yet. Press keys &amp; deploy ETH on the Mine tab to ignite Round #1.
                   </td>
                 </tr>
               ) : (
-                recentRounds.map((r) => (
+                recentRounds.map((r) => {
+                  const winEth = r.squareEth[r.winningSquare] ?? 0n;
+                  const winMiners = Number(r.squareMiners[r.winningSquare] ?? 0);
+                  return (
                   <tr key={r.id.toString()} className="hover:bg-[#e8e8e4]">
                     <td className="px-4 py-3 font-bold">#{r.id.toString()}</td>
                     <td className="px-4 py-3 font-bold text-[#ff5a1f]">
@@ -190,6 +194,19 @@ export function ExploreView() {
                       >
                         {r.isSplit ? "SPLIT" : "SOLO"}
                       </span>
+                    </td>
+                    <td className="px-4 py-3 text-[11px]">
+                      {winEth === 0n ? (
+                        <span className="text-[#ff5a1f] font-bold">EMPTY → POT</span>
+                      ) : !r.isSplit && r.soloWinner !== "0x0000000000000000000000000000000000000000" ? (
+                        <span className="font-bold">
+                          {r.soloWinner.slice(0, 6)}…{r.soloWinner.slice(-4)}
+                        </span>
+                      ) : (
+                        <span>
+                          {winMiners} winner{winMiners === 1 ? "" : "s"}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       {Number(formatEther(r.totalDeployed)).toFixed(4)} ETH
@@ -207,7 +224,8 @@ export function ExploreView() {
                       )}
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

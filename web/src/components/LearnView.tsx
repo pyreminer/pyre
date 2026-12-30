@@ -392,14 +392,14 @@ export function LearnView({ onNavigate }: LearnViewProps) {
                   <span className="ml-2 text-[#8f9299]">{c.desc}</span>
                 </div>
                 <span className="text-[#a8ff1a] break-all">
-                  {IS_DEPLOYED ? c.addr : "Pending Ink Sepolia deploy"}
+                  {IS_DEPLOYED ? c.addr : "Pending deploy"}
                 </span>
               </div>
             ))}
           </div>
           <div className="flex flex-wrap gap-3 pt-1">
             <a
-              href={ACTIVE_CHAIN.blockExplorers?.default.url || "https://explorer-sepolia.inkonchain.com"}
+              href={ACTIVE_CHAIN.blockExplorers?.default.url || "https://explorer.inkonchain.com"}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 border-2 border-[#2b2d34] bg-[#141518] px-3.5 py-2 font-mono-num text-xs text-[#f5f5f2] hover:border-[#a8ff1a] hover:text-[#a8ff1a] transition"

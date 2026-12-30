@@ -76,7 +76,7 @@ export function StakeView() {
 
   const handleAction = async () => {
     if (!IS_DEPLOYED) {
-      setStatusMsg("Contracts are ready — deploy to Ink Sepolia to execute live staking.");
+      setStatusMsg("Contracts are not configured for this network.");
       return;
     }
     if (!isConnected || parsedAmount <= 0n) return;
