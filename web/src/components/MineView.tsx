@@ -161,7 +161,7 @@ export function MineView() {
     let cancelled = false;
     const ping = async () => {
       try {
-        await fetch("https://pyre-keeper.quivertrade1.workers.dev/tick", { method: "POST" });
+        await fetch("https://keeper.pyreminer.com/tick", { method: "POST" });
         if (!cancelled) {
           refetchBoard();
           refetchRecent();

@@ -3,6 +3,7 @@ import {
   createWalletClient,
   defineChain,
   encodePacked,
+  fallback,
   formatEther,
   http,
   keccak256,
@@ -67,8 +68,16 @@ function makeClients(env: Env) {
     rpcUrls: { default: { http: [rpcUrl] } },
   });
   const account = privateKeyToAccount(env.KEEPER_PRIVATE_KEY as Hex);
-  const publicClient = createPublicClient({ chain: inkChain, transport: http(rpcUrl) });
-  const walletClient = createWalletClient({ account, chain: inkChain, transport: http(rpcUrl) });
+  const transport =
+    chainId === 57073
+      ? fallback([
+          http(rpcUrl, { timeout: 6000 }),
+          http("https://rpc-qnd.inkonchain.com", { timeout: 6000 }),
+          http("https://ink.drpc.org", { timeout: 6000 }),
+        ])
+      : http(rpcUrl, { timeout: 6000 });
+  const publicClient = createPublicClient({ chain: inkChain, transport });
+  const walletClient = createWalletClient({ account, chain: inkChain, transport });
   return { account, publicClient, walletClient, inkChain };
 }
 
