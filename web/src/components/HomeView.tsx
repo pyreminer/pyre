@@ -99,7 +99,7 @@ function PyreOrbCanvas() {
       };
     };
 
-    // Draw woven toroidal wireframe mesh (inspired by ore.com)
+    // Draw woven toroidal wireframe mesh
     const drawWovenRing = (
       R: number,
       r: number,
@@ -118,7 +118,7 @@ function PyreOrbCanvas() {
     ) => {
       ctx.lineWidth = lineWidth;
 
-      // Diagonal spiral strands (gives the iconic braided ORE mesh look)
+      // Diagonal spiral strands (gives the braided mesh look)
       const strands = uSteps;
       for (let s = 0; s < strands; s++) {
         const uOffset = (s / strands) * Math.PI * 2;
@@ -145,7 +145,7 @@ function PyreOrbCanvas() {
       }
     };
 
-    // Draw diagonal lattice wings protruding from the inner core (signature ORE silhouette)
+    // Draw diagonal lattice wings protruding from the inner core
     const drawWing = (
       side: 1 | -1,
       innerR: number,
@@ -310,7 +310,7 @@ function PyreOrbCanvas() {
         -0.3
       );
 
-      // 5. Crisp luminous inner rim ring (like the bright gold-amber bevel in ORE)
+      // 5. Crisp luminous inner rim ring
       ctx.beginPath();
       const rimSteps = 96;
       for (let i = 0; i <= rimSteps; i++) {
@@ -385,7 +385,7 @@ function PyreOrbCanvas() {
 export function HomeView({ onNavigate }: HomeViewProps) {
   return (
     <div className="w-full">
-      {/* FULL-BLEED ANIMATED HERO (ORE-inspired) */}
+      {/* FULL-BLEED ANIMATED HERO */}
       <section className="relative flex min-h-[calc(100svh-76px)] w-full flex-col items-center justify-end overflow-hidden px-4 pb-16 pt-10 sm:pb-20">
         <PyreOrbCanvas />
 

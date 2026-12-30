@@ -121,65 +121,137 @@ function runTick(env: Env): Promise<Record<string, unknown>> {
 
 async function executeTick(env: Env): Promise<Record<string, unknown>> {
   const actions: string[] = [];
-  {
-    const { account, publicClient, walletClient } = makeClients(env);
-    const boardAddress = env.BOARD_ADDRESS as Address;
-    const treasuryAddress = env.TREASURY_ADDRESS as Address | undefined;
-    const buybackThreshold = parseEther(env.BUYBACK_THRESHOLD_ETH || "0.05");
+  const { account, publicClient, walletClient } = makeClients(env);
+  const boardAddress = env.BOARD_ADDRESS as Address;
+  const treasuryAddress = env.TREASURY_ADDRESS as Address | undefined;
+  const buybackThreshold = parseEther(env.BUYBACK_THRESHOLD_ETH || "0.05");
 
-    const state = await loadState(env.PYRE_KEEPER_STATE);
+  // 1. PRIORITY ZERO: Read current board + on-chain timestamp FIRST (zero KV or getLogs latency)
+  const [board, latestBlock] = await Promise.all([
+    publicClient.readContract({
+      address: boardAddress,
+      abi: BOARD_ABI,
+      functionName: "getCurrentBoard",
+    }),
+    publicClient.getBlock(),
+  ]);
 
-    // 1. Scan AutoMineConfigured events (max 900 blocks per RPC limit)
-    try {
-      const latest = await publicClient.getBlockNumber();
-      const fromBlock =
-        state.lastBlockScanned === "0"
-          ? latest > 500n
-            ? latest - 500n
-            : 0n
-          : BigInt(state.lastBlockScanned) + 1n;
-      if (fromBlock <= latest) {
-        const toBlock = latest - fromBlock > 900n ? fromBlock + 900n : latest;
-        const logs = await publicClient.getLogs({
-          address: boardAddress,
-          event: BOARD_ABI[4],
-          fromBlock,
-          toBlock,
-        });
-        const set = new Set<Address>(state.autoMiners);
-        for (const log of logs) {
-          const miner = log.args.miner as Address | undefined;
-          const enabled = log.args.enabled as boolean | undefined;
-          if (!miner) continue;
-          if (enabled) set.add(miner);
-          else set.delete(miner);
+  let [roundId, startTime, endTime, , totalDeployed] = board;
+  const now = latestBlock.timestamp;
+
+  // 2. PRIORITY ZERO: Settle expired round immediately (or wait up to 5s if pre-warmed at 1-5s left)
+  let settleNow = now;
+  if (startTime > 0n && endTime > settleNow && endTime - settleNow <= 5n) {
+    const waitMs = Number(endTime - settleNow + 1n) * 1000;
+    await new Promise((r) => setTimeout(r, waitMs));
+    const freshBlock = await publicClient.getBlock();
+    settleNow = freshBlock.timestamp;
+  }
+
+  let settledThisTick = false;
+  if (startTime > 0n && settleNow >= endTime) {
+    const onChainHash = await publicClient.readContract({
+      address: boardAddress,
+      abi: BOARD_ABI,
+      functionName: "currentSeedHash",
+    });
+
+    // Deterministic seed first (0ms, zero KV dependency), fallback to KV only if needed
+    const detSeed = deterministicSeed(env.KEEPER_PRIVATE_KEY, roundId);
+    let revealSeed: Hex | null = null;
+    if (keccak256(detSeed) === onChainHash) {
+      revealSeed = detSeed;
+    } else {
+      try {
+        const state = await loadState(env.PYRE_KEEPER_STATE);
+        if (keccak256(state.currentSeed) === onChainHash) {
+          revealSeed = state.currentSeed;
+        } else {
+          const backup = (await env.PYRE_KEEPER_STATE.get(`seed_backup_${roundId}`)) as Hex | null;
+          if (backup && keccak256(backup) === onChainHash) {
+            revealSeed = backup;
+          }
         }
-        state.autoMiners = Array.from(set);
-        state.lastBlockScanned = toBlock.toString();
-        await saveState(env.PYRE_KEEPER_STATE, state);
+      } catch {
+        // ignore KV read failure
       }
-    } catch (err) {
-      actions.push(`scan_warn:${(err as Error).message}`);
     }
 
-    // 2. Read current board + on-chain timestamp
-    const [board, latestBlock] = await Promise.all([
-      publicClient.readContract({
+    if (!revealSeed) {
+      actions.push("seed_mismatch");
+    } else {
+      const nextSeed = deterministicSeed(env.KEEPER_PRIVATE_KEY, roundId + 1n);
+      const nextSeedHash = keccak256(nextSeed);
+
+      try {
+        const tx = await walletClient.writeContract({
+          address: boardAddress,
+          abi: BOARD_ABI,
+          functionName: "resetRound",
+          args: [revealSeed, nextSeedHash],
+        });
+        const receipt = await publicClient.waitForTransactionReceipt({ hash: tx });
+        if (receipt.status !== "success") {
+          throw new Error(`resetRound reverted: ${tx}`);
+        }
+        actions.push(`resetRound:${roundId}:${tx}`);
+        roundId = roundId + 1n;
+        startTime = 0n;
+        endTime = 0n;
+        totalDeployed = 0n;
+        settledThisTick = true;
+      } catch (err) {
+        const msg = (err as Error).message || "";
+        if (msg.includes("RoundAlreadySettled") || msg.includes("RoundNotEnded")) {
+          actions.push("already_handled");
+        } else {
+          throw err;
+        }
+      }
+    }
+  }
+
+  // 3. ISOLATED: Scan AutoMineConfigured & run Auto-Mine (can NEVER block round settlement)
+  let autoMinerCount = 0;
+  try {
+    const state = await loadState(env.PYRE_KEEPER_STATE);
+    const latest = await publicClient.getBlockNumber();
+    const fromBlock =
+      state.lastBlockScanned === "0"
+        ? latest > 500n
+          ? latest - 500n
+          : 0n
+        : BigInt(state.lastBlockScanned) + 1n;
+
+    let stateDirty = false;
+    // Throttle log scans to every >=15 blocks (~15s) to avoid KV write spam
+    if (fromBlock <= latest && latest - fromBlock >= 15n) {
+      const toBlock = latest - fromBlock > 900n ? fromBlock + 900n : latest;
+      const logs = await publicClient.getLogs({
         address: boardAddress,
-        abi: BOARD_ABI,
-        functionName: "getCurrentBoard",
-      }),
-      publicClient.getBlock(),
-    ]);
+        event: BOARD_ABI[4],
+        fromBlock,
+        toBlock,
+      });
+      const set = new Set<Address>(state.autoMiners);
+      for (const log of logs) {
+        const miner = log.args.miner as Address | undefined;
+        const enabled = log.args.enabled as boolean | undefined;
+        if (!miner) continue;
+        if (enabled) set.add(miner);
+        else set.delete(miner);
+      }
+      state.autoMiners = Array.from(set);
+      state.lastBlockScanned = toBlock.toString();
+      stateDirty = true;
+    }
 
-    const [roundId, startTime, endTime, , totalDeployed] = board;
-    const now = latestBlock.timestamp;
+    autoMinerCount = state.autoMiners.length;
 
-    // 3. Execute Auto-Mine once per round
     if (
       state.autoMiners.length > 0 &&
       BigInt(state.lastAutoMineRound) !== roundId &&
-      (startTime === 0n || now < endTime)
+      (startTime === 0n || settleNow < endTime)
     ) {
       const tx = await walletClient.writeContract({
         address: boardAddress,
@@ -190,73 +262,21 @@ async function executeTick(env: Env): Promise<Record<string, unknown>> {
       const receipt = await publicClient.waitForTransactionReceipt({ hash: tx });
       if (receipt.status === "success") {
         state.lastAutoMineRound = roundId.toString();
-        await saveState(env.PYRE_KEEPER_STATE, state);
-        actions.push(`automine:${tx}`);
+        stateDirty = true;
+        actions.push(`automine:${roundId}:${tx}`);
       }
     }
 
-    // 4. Settle round when timer expires (if 1-4s early due to client clock skew, wait briefly & settle now)
-    let settleNow = now;
-    if (startTime > 0n && endTime > settleNow && endTime - settleNow <= 4n) {
-      const waitMs = Number(endTime - settleNow + 1n) * 1000;
-      await new Promise((r) => setTimeout(r, waitMs));
-      const freshBlock = await publicClient.getBlock();
-      settleNow = freshBlock.timestamp;
+    if (stateDirty) {
+      await saveState(env.PYRE_KEEPER_STATE, state);
     }
+  } catch (err) {
+    actions.push(`automine_warn:${(err as Error).message.slice(0, 120)}`);
+  }
 
-    if (startTime > 0n && settleNow >= endTime) {
-      const onChainHash = await publicClient.readContract({
-        address: boardAddress,
-        abi: BOARD_ABI,
-        functionName: "currentSeedHash",
-      });
-
-      // Deterministic seed first (zero KV latency / zero edge cache stale issues),
-      // with KV fallback for the single transition round from legacy random seeds.
-      const detSeed = deterministicSeed(env.KEEPER_PRIVATE_KEY, roundId);
-      let revealSeed: Hex | null = null;
-      if (keccak256(detSeed) === onChainHash) {
-        revealSeed = detSeed;
-      } else if (keccak256(state.currentSeed) === onChainHash) {
-        revealSeed = state.currentSeed;
-      } else {
-        const backup = (await env.PYRE_KEEPER_STATE.get(`seed_backup_${roundId}`)) as Hex | null;
-        if (backup && keccak256(backup) === onChainHash) {
-          revealSeed = backup;
-        }
-      }
-
-      if (!revealSeed) {
-        actions.push("seed_mismatch");
-      } else {
-        const nextSeed = deterministicSeed(env.KEEPER_PRIVATE_KEY, roundId + 1n);
-        const nextSeedHash = keccak256(nextSeed);
-
-        try {
-          const tx = await walletClient.writeContract({
-            address: boardAddress,
-            abi: BOARD_ABI,
-            functionName: "resetRound",
-            args: [revealSeed, nextSeedHash],
-          });
-          const receipt = await publicClient.waitForTransactionReceipt({ hash: tx });
-          if (receipt.status !== "success") {
-            throw new Error(`resetRound reverted: ${tx}`);
-          }
-          actions.push(`resetRound:${roundId}:${tx}`);
-        } catch (err) {
-          const msg = (err as Error).message || "";
-          if (msg.includes("RoundAlreadySettled") || msg.includes("RoundNotEnded")) {
-            actions.push("already_handled");
-          } else {
-            throw err;
-          }
-        }
-      }
-    }
-
-    // 5. Trigger Buyback & Burn if treasury balance >= threshold and router configured
-    if (treasuryAddress) {
+  // 4. ISOLATED: Trigger Buyback & Burn if treasury balance >= threshold and router configured
+  if (treasuryAddress && !settledThisTick) {
+    try {
       const bal = await publicClient.getBalance({ address: treasuryAddress });
       if (bal >= buybackThreshold) {
         const router = await publicClient.readContract({
@@ -275,20 +295,22 @@ async function executeTick(env: Env): Promise<Record<string, unknown>> {
           actions.push(`buyback:${tx}`);
         }
       }
+    } catch (err) {
+      actions.push(`buyback_warn:${(err as Error).message.slice(0, 120)}`);
     }
-
-    return {
-      ok: true,
-      keeper: account.address,
-      roundId: roundId.toString(),
-      startTime: startTime.toString(),
-      endTime: endTime.toString(),
-      now: now.toString(),
-      totalDeployedEth: formatEther(totalDeployed),
-      autoMiners: state.autoMiners.length,
-      actions,
-    };
   }
+
+  return {
+    ok: true,
+    keeper: account.address,
+    roundId: roundId.toString(),
+    startTime: startTime.toString(),
+    endTime: endTime.toString(),
+    now: settleNow.toString(),
+    totalDeployedEth: formatEther(totalDeployed),
+    autoMiners: autoMinerCount,
+    actions,
+  };
 }
 
 const CORS_HEADERS = {

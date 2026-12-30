@@ -179,9 +179,16 @@ export function MineView() {
     query: { enabled: !!address && needsCheckpoint, refetchInterval: 2500 },
   });
 
-  // Auto-trigger & retry Keeper Worker every 3s while a round is at 0s waiting to settle
+  // Pre-warm Keeper at <=2s remaining and retry every 2s while settling so rounds transition in ~1-2s
+  const shouldPingKeeper = Boolean(
+    IS_DEPLOYED &&
+      startTime > 0n &&
+      endTime > 0n &&
+      (isSettling || (endTime > nowSec && endTime - nowSec <= 2n))
+  );
+
   useEffect(() => {
-    if (!isSettling) return;
+    if (!shouldPingKeeper) return;
     let cancelled = false;
     const ping = async () => {
       try {
@@ -197,12 +204,12 @@ export function MineView() {
       }
     };
     ping();
-    const id = setInterval(ping, 3000);
+    const id = setInterval(ping, 2000);
     return () => {
       cancelled = true;
       clearInterval(id);
     };
-  }, [isSettling, roundId, refetchBoard, refetchRecent, refetchMiner, refetchCheckpointed]);
+  }, [shouldPingKeeper, roundId, refetchBoard, refetchRecent, refetchMiner, refetchCheckpointed]);
 
   // Fetch live miners list for the active round from on-chain Deployed events
   useEffect(() => {
@@ -945,7 +952,7 @@ export function MineView() {
             </p>
           </div>
 
-          {/* Live Round Miners List (ORE-style) */}
+          {/* Live Round Miners List */}
           <div className="ink-card p-5 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-mono-num text-xs font-bold uppercase tracking-wider text-[#a9abb0] border-b border-dashed border-[#3a3d45] pb-0.5">

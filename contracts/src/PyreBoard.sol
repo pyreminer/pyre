@@ -6,7 +6,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {PyreToken} from "./PyreToken.sol";
 
 /// @title PyreBoard
-/// @notice ORE v3-inspired 5x5 grid mining game on Ink with commit-reveal RNG, Solo/Split tiles,
+/// @notice Fair-launch 5x5 grid mining game on Ink with commit-reveal RNG, Solo/Split tiles,
 ///         Motherlode jackpot, 10% Refining Fee, and built-in Auto-Mine vault.
 contract PyreBoard is Ownable, ReentrancyGuard {
     uint256 public constant NUM_SQUARES = 25;
@@ -32,7 +32,7 @@ contract PyreBoard is Ownable, ReentrancyGuard {
     // Commit-reveal seed hash for the current round
     bytes32 public currentSeedHash;
 
-    // Refining fee accumulator (ORE v3 refining mechanism)
+    // Refining fee accumulator (10% early-claim redistribution mechanism)
     uint256 public totalUnrefinedPyre;
     uint256 public accRefiningPerPyre;
 

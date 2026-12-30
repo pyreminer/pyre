@@ -12,7 +12,7 @@ Live App: [pyreminer.com](https://pyreminer.com) · Docs: [pyreminer.com/learn](
 
 ## Overview
 
-PYRE is an ORE-inspired on-chain mining protocol built natively for **Ink (OP Stack L2)**:
+PYRE is a fair-launch on-chain mining protocol built natively for **Ink (OP Stack L2)**:
 
 - **5×5 Mining Board (25 Keys)** — 60-second timed rounds, `0.0001 ETH` minimum deploy.
 - **Solo & Split Modes** — 10 Solo keys (weighted winner-takes-all `$PYRE`) and 15 Split keys (proportional `$PYRE`) every round. ETH rewards from losing keys are always shared proportionally among winners on the winning key.

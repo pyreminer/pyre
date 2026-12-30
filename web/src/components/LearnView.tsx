@@ -29,8 +29,8 @@ export function LearnView({ onNavigate }: LearnViewProps) {
         <div className="space-y-5 text-sm leading-relaxed text-[#d4d6dc]">
           <p>
             <strong className="text-[#f5f5f2]">PYRE ($PYRE)</strong> is an on-chain mining protocol
-            on <strong className="text-[#f5f5f2]">Ink</strong> (OP Stack Ethereum L2). Inspired by
-            ORE&apos;s fair-launch proof-of-commitment design, PYRE turns block-by-block competition
+            on <strong className="text-[#f5f5f2]">Ink</strong> (OP Stack Ethereum L2). Built with a
+            fair-launch proof-of-commitment design, PYRE turns block-by-block competition
             into a fast, transparent 5×5 board game settled every 60 seconds.
           </p>
           <p>
@@ -473,7 +473,7 @@ export function LearnView({ onNavigate }: LearnViewProps) {
         ))}
       </div>
 
-      {/* Desktop 2-column layout (matches ore.com/learn structure) */}
+      {/* Desktop 2-column layout */}
       <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
         {/* Left Sidebar */}
         <aside className="hidden lg:block">
