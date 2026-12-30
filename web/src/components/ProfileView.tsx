@@ -99,14 +99,15 @@ export function ProfileView({ onNavigate }: ProfileViewProps) {
     query: { enabled: IS_DEPLOYED && !!address, refetchInterval: 6000 },
   });
 
-  const { data: stakedBal = 0n, refetch: refetchStaked } = useReadContract({
+  const { data: stakeInfo, refetch: refetchStaked } = useReadContract({
     address: CONTRACTS.staking,
     abi: PYRE_STAKING_ABI,
-    functionName: "stakedBalance",
+    functionName: "stakes",
     args: address ? [address] : undefined,
     chainId: ACTIVE_CHAIN.id,
     query: { enabled: IS_DEPLOYED && !!address, refetchInterval: 6000 },
   });
+  const stakedBal = stakeInfo ? stakeInfo[0] : 0n;
 
   const { data: totalStaked = 0n } = useReadContract({
     address: CONTRACTS.staking,
