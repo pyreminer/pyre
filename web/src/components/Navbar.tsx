@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAccount, useBalance, useConnect, useDisconnect, useSwitchChain } from "wagmi";
-import { ACTIVE_CHAIN } from "@/lib/chains";
+import { ACTIVE_CHAIN, CONTRACTS } from "@/lib/chains";
 import { formatEther } from "viem";
 import { Wallet, AlertTriangle, LogOut, Smartphone, Globe, X } from "lucide-react";
 
@@ -20,6 +20,51 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
   const { switchChain } = useSwitchChain();
   const { data: ethBal } = useBalance({ address, chainId: ACTIVE_CHAIN.id });
   const [showWalletModal, setShowWalletModal] = useState(false);
+  const [pyrePrice, setPyrePrice] = useState<{ usd: number; change24h?: number; url?: string } | null>(null);
+  const [ethUsd, setEthUsd] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const fetchPrices = async () => {
+      try {
+        const [dexRes, ethRes] = await Promise.allSettled([
+          fetch(`https://api.dexscreener.com/latest/dex/tokens/${CONTRACTS.token}`).then((r) => r.json()),
+          fetch("https://api.coinbase.com/v2/prices/ETH-USD/spot").then((r) => r.json()),
+        ]);
+        if (!active) return;
+        if (dexRes.status === "fulfilled" && Array.isArray(dexRes.value?.pairs) && dexRes.value.pairs.length > 0) {
+          const sorted = [...dexRes.value.pairs].sort(
+            (a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0)
+          );
+          const top = sorted[0];
+          const usd = Number(top?.priceUsd);
+          if (Number.isFinite(usd) && usd > 0) {
+            setPyrePrice({
+              usd,
+              change24h: typeof top?.priceChange?.h24 === "number" ? top.priceChange.h24 : undefined,
+              url: top?.url || `https://dexscreener.com/ink/${CONTRACTS.token}`,
+            });
+          }
+        }
+        if (ethRes.status === "fulfilled") {
+          const amt = Number(ethRes.value?.data?.amount);
+          if (Number.isFinite(amt) && amt > 0) setEthUsd(amt);
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    };
+    fetchPrices();
+    const id = setInterval(fetchPrices, 30000);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, []);
+
+  const formatPyreUsd = (p: number) =>
+    p >= 1 ? `$${p.toFixed(2)}` : p >= 0.01 ? `$${p.toFixed(4)}` : `$${p.toFixed(6)}`;
+  const dexUrl = pyrePrice?.url || `https://dexscreener.com/ink/${CONTRACTS.token}`;
 
   const wrongChain = isConnected && chainId !== ACTIVE_CHAIN.id;
   const shortAddr = address ? `${address.slice(0, 6)}…${address.slice(-4)}` : "";
@@ -81,8 +126,31 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
           </nav>
         </div>
 
-        {/* Right Wallet Controls */}
+        {/* Right Price Ticker + Wallet Controls */}
         <div className="flex items-center gap-2">
+          <a
+            href={dexUrl}
+            target="_blank"
+            rel="noreferrer"
+            title="View $PYRE on DexScreener"
+            className="hidden items-center gap-2 border-2 border-[#2a2c32] bg-[#141518] px-2.5 py-1.5 font-mono-num text-[11px] hover:border-[#a8ff1a] transition lg:flex"
+          >
+            <span className="font-bold text-[#a8ff1a]">$PYRE</span>
+            <span className="font-bold text-[#f5f5f2]">
+              {pyrePrice ? formatPyreUsd(pyrePrice.usd) : "PRE-LP"}
+            </span>
+            {pyrePrice?.change24h !== undefined && (
+              <span className={pyrePrice.change24h >= 0 ? "text-[#a8ff1a]" : "text-[#ff5a1f]"}>
+                {pyrePrice.change24h >= 0 ? "+" : ""}
+                {pyrePrice.change24h.toFixed(1)}%
+              </span>
+            )}
+            {ethUsd !== null && (
+              <span className="border-l border-[#2a2c32] pl-2 text-[#a9abb0]">
+                ETH ${ethUsd.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+              </span>
+            )}
+          </a>
           {wrongChain ? (
             <button
               onClick={() => switchChain({ chainId: ACTIVE_CHAIN.id })}
@@ -138,6 +206,32 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
             {t.label}
           </button>
         ))}
+      </div>
+
+      {/* Mobile Price Strip */}
+      <div className="flex items-center justify-between border-t border-[#1e1f24] bg-[#0e0f12] px-4 py-1.5 font-mono-num text-[11px] lg:hidden">
+        <a
+          href={dexUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center gap-1.5"
+        >
+          <span className="font-bold text-[#a8ff1a]">$PYRE</span>
+          <span className="font-bold text-[#f5f5f2]">
+            {pyrePrice ? formatPyreUsd(pyrePrice.usd) : "PRE-LP"}
+          </span>
+          {pyrePrice?.change24h !== undefined && (
+            <span className={pyrePrice.change24h >= 0 ? "text-[#a8ff1a]" : "text-[#ff5a1f]"}>
+              {pyrePrice.change24h >= 0 ? "+" : ""}
+              {pyrePrice.change24h.toFixed(1)}%
+            </span>
+          )}
+        </a>
+        {ethUsd !== null && (
+          <span className="text-[#a9abb0]">
+            ETH <span className="text-[#f5f5f2]">${ethUsd.toLocaleString("en-US", { maximumFractionDigits: 0 })}</span>
+          </span>
+        )}
       </div>
 
       {/* Multi-Wallet Picker Modal (Browser + WalletConnect Mobile) */}
