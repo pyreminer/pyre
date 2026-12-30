@@ -135,10 +135,11 @@ export function MineView() {
   const claimableEth = minerData ? minerData[0] : 0n;
   const unrefinedPyre = minerData ? minerData[1] : 0n;
 
-  const timeLeft = startTime === 0 ? 60 : Math.max(0, endTime - nowSec);
+  const idleTimeLeft = 60 - (nowSec % 60);
+  const timeLeft = startTime === 0 ? idleTimeLeft : Math.max(0, endTime - nowSec);
   const progressPct =
     startTime === 0
-      ? 100
+      ? (idleTimeLeft / 60) * 100
       : Math.min(100, Math.max(0, (timeLeft / Math.max(1, endTime - startTime)) * 100));
 
   const squareMask = useMemo(() => {
@@ -305,7 +306,7 @@ export function MineView() {
               #{roundId.toString()}
             </span>
             <span className="font-mono-num text-sm font-bold text-[#a8ff1a]">
-              {startTime === 0 ? "READY" : `${timeLeft}s`}
+              {`${timeLeft}s`}
             </span>
           </div>
           <div className="mt-3 h-2 w-full border border-[#2d2f36] bg-[#0b0b0c]">
