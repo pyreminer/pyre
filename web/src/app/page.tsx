@@ -8,6 +8,7 @@ import { TradeView } from "@/components/TradeView";
 import { StakeView } from "@/components/StakeView";
 import { ExploreView } from "@/components/ExploreView";
 import { LearnView } from "@/components/LearnView";
+import { ProfileView } from "@/components/ProfileView";
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<TabKey>("home");
@@ -15,7 +16,7 @@ export default function HomePage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab") as TabKey | null;
-    if (tab && ["home", "mine", "trade", "stake", "explore", "learn"].includes(tab)) {
+    if (tab && ["home", "mine", "trade", "stake", "explore", "learn", "profile"].includes(tab)) {
       setActiveTab(tab);
     }
   }, []);
@@ -35,6 +36,7 @@ export default function HomePage() {
           {activeTab === "stake" && <StakeView />}
           {activeTab === "explore" && <ExploreView />}
           {activeTab === "learn" && <LearnView onNavigate={setActiveTab} />}
+          {activeTab === "profile" && <ProfileView onNavigate={setActiveTab} />}
         </main>
       )}
 

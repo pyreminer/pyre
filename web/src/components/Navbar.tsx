@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { useAccount, useBalance, useConnect, useDisconnect, useSwitchChain } from "wagmi";
 import { ACTIVE_CHAIN, CONTRACTS } from "@/lib/chains";
 import { formatEther } from "viem";
-import { Wallet, AlertTriangle, LogOut, Smartphone, Globe, X } from "lucide-react";
+import { Wallet, AlertTriangle, LogOut, Smartphone, Globe, X, User } from "lucide-react";
 
-export type TabKey = "home" | "mine" | "trade" | "stake" | "explore" | "learn";
+export type TabKey = "home" | "mine" | "trade" | "stake" | "explore" | "learn" | "profile";
 
 interface NavbarProps {
   activeTab: TabKey;
@@ -167,10 +167,18 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
                   {Number(formatEther(ethBal.value)).toFixed(4)} ETH
                 </span>
               )}
-              <div className="flex items-center gap-2 border-2 border-[#a8ff1a] bg-[#141518] px-3 py-1.5 text-xs font-mono-num text-[#a8ff1a]">
-                <span className="h-2 w-2 rounded-full bg-[#a8ff1a]" />
+              <button
+                onClick={() => onSelectTab("profile")}
+                title="Miner Profile"
+                className={`flex items-center gap-1.5 border-2 px-3 py-1.5 text-xs font-mono-num transition ${
+                  activeTab === "profile"
+                    ? "border-[#a8ff1a] bg-[#a8ff1a] font-bold text-[#0b0b0c]"
+                    : "border-[#a8ff1a] bg-[#141518] text-[#a8ff1a] hover:bg-[#a8ff1a]/15"
+                }`}
+              >
+                <User className="h-3.5 w-3.5" />
                 {shortAddr}
-              </div>
+              </button>
               <button
                 onClick={() => disconnect()}
                 title="Disconnect"
@@ -180,14 +188,27 @@ export function Navbar({ activeTab, onSelectTab }: NavbarProps) {
               </button>
             </div>
           ) : (
-            <button
-              onClick={handleConnect}
-              disabled={isPending}
-              className="keycap keycap-acid flex items-center gap-2 px-4 py-2 font-mono-num text-xs font-bold uppercase tracking-wide disabled:opacity-50"
-            >
-              <Wallet className="h-3.5 w-3.5" />
-              {isPending ? "CONNECTING…" : "CONNECT"}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => onSelectTab("profile")}
+                title="Profile"
+                className={`border-2 p-2 transition ${
+                  activeTab === "profile"
+                    ? "border-[#a8ff1a] bg-[#a8ff1a] text-[#0b0b0c]"
+                    : "border-[#2a2c32] bg-[#141518] text-[#a9abb0] hover:border-[#a8ff1a] hover:text-[#a8ff1a]"
+                }`}
+              >
+                <User className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={handleConnect}
+                disabled={isPending}
+                className="keycap keycap-acid flex items-center gap-2 px-4 py-2 font-mono-num text-xs font-bold uppercase tracking-wide disabled:opacity-50"
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                {isPending ? "CONNECTING…" : "CONNECT"}
+              </button>
+            </div>
           )}
         </div>
       </div>
