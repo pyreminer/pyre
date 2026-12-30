@@ -21,6 +21,7 @@ import {
   Coins,
   CheckCircle2,
   ShieldAlert,
+  Trophy,
 } from "lucide-react";
 
 const LABELS = [
@@ -118,6 +119,34 @@ export function MineView() {
     functionName: "totalBurned",
     query: { enabled: IS_DEPLOYED, refetchInterval: 8000 },
   });
+
+  const { data: recentRounds } = useReadContract({
+    address: CONTRACTS.board,
+    abi: PYRE_BOARD_ABI,
+    functionName: "getRecentRounds",
+    args: [1n],
+    query: { enabled: IS_DEPLOYED && roundId > 1n, refetchInterval: 4000 },
+  });
+
+  const lastRound = recentRounds && recentRounds.length > 0 && recentRounds[0].settled ? recentRounds[0] : null;
+
+  const { data: myLastSquares } = useReadContract({
+    address: CONTRACTS.board,
+    abi: PYRE_BOARD_ABI,
+    functionName: "getMinerCurrentSquares",
+    args: address && lastRound ? [address, lastRound.id] : undefined,
+    query: { enabled: IS_DEPLOYED && !!address && !!lastRound, refetchInterval: 6000 },
+  });
+
+  const lastWinIdx = lastRound ? Number(lastRound.winningSquare) : -1;
+  const lastWinHadMiners = lastRound && lastWinIdx >= 0 ? (lastRound.squareEth[lastWinIdx] ?? 0n) > 0n : false;
+  const youWonLastRound = Boolean(
+    lastRound &&
+      address &&
+      lastWinHadMiners &&
+      ((!lastRound.isSplit && lastRound.soloWinner.toLowerCase() === address.toLowerCase()) ||
+        (lastRound.isSplit && myLastSquares && (myLastSquares[lastWinIdx] ?? 0n) > 0n))
+  );
 
   const lastDeployedRound = minerData ? minerData[4] : 0n;
   const needsCheckpoint =
@@ -360,6 +389,69 @@ export function MineView() {
           </div>
         </div>
       </div>
+
+      {/* Last Round Winner Banner */}
+      {lastRound && lastWinIdx >= 0 && (
+        <div
+          className={`border-2 px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
+            youWonLastRound
+              ? "border-[#a8ff1a] bg-[#141910]"
+              : "border-[#2a2c32] bg-[#131417]"
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-1.5 font-mono-num text-[11px] font-bold uppercase text-[#a9abb0]">
+              <Trophy className="h-4 w-4 text-[#a8ff1a]" />
+              <span>LAST ROUND #{lastRound.id.toString()}</span>
+            </div>
+            <span className="bg-[#a8ff1a] px-2.5 py-0.5 font-head text-lg font-black leading-none text-[#0b0b0c]">
+              WIN {LABELS[lastWinIdx]}
+            </span>
+            <span
+              className={`px-2 py-0.5 font-mono-num text-[10px] font-bold uppercase ${
+                lastRound.isSplit
+                  ? "bg-[#25262b] text-[#f5f5f2]"
+                  : "bg-[#ff5fae] text-[#0b0b0c]"
+              }`}
+            >
+              {lastRound.isSplit ? "SPLIT" : "SOLO"}
+            </span>
+            {youWonLastRound && (
+              <span className="border border-[#a8ff1a] bg-[#a8ff1a]/15 px-2 py-0.5 font-mono-num text-[10px] font-bold uppercase text-[#a8ff1a]">
+                YOU WON
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-num text-[11px]">
+            {lastWinHadMiners ? (
+              <>
+                <span className="text-[#a8ff1a] font-bold">
+                  +{Number(formatEther(lastRound.mainRewardPyre + lastRound.motherlodeRewardPyre)).toFixed(2)} PYRE
+                  {lastRound.motherlodeRewardPyre > 0n && " (MOTHERLODE!)"}
+                </span>
+                <span className="text-[#f5f5f2]">
+                  {Number(formatEther(lastRound.totalReturnedEth)).toFixed(4)} ETH WON
+                </span>
+                {!lastRound.isSplit && lastRound.soloWinner !== "0x0000000000000000000000000000000000000000" ? (
+                  <span className="text-[#a9abb0]">
+                    BY {lastRound.soloWinner.slice(0, 6)}…{lastRound.soloWinner.slice(-4)}
+                  </span>
+                ) : (
+                  <span className="text-[#a9abb0]">
+                    {Number(lastRound.squareMiners[lastWinIdx] ?? 0)} WINNER
+                    {Number(lastRound.squareMiners[lastWinIdx] ?? 0) === 1 ? "" : "S"}
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="text-[#ff5a1f] font-bold">
+                EMPTY KEY · +{Number(formatEther(lastRound.mainRewardPyre)).toFixed(2)} PYRE ROLLED TO MOTHERLODE
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Main Split: 5x5 Mechanical Keypad Board + Zine Paper Control Slip */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
