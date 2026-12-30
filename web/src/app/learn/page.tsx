@@ -35,7 +35,7 @@ export default function LearnPage() {
               </svg>
             </a>
             <a
-              href="https://x.com"
+              href="https://x.com/Pyreminer"
               target="_blank"
               rel="noreferrer"
               aria-label="X"

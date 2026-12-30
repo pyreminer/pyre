@@ -6,7 +6,7 @@
 
 **5×5 Grid Mining & Deflationary Store of Value on Ink (`57073`).**
 
-Live App: [pyreminer.com](https://pyreminer.com) · Docs: [pyreminer.com/learn](https://pyreminer.com/learn)
+Live App: [pyreminer.com](https://pyreminer.com) · Docs: [pyreminer.com/learn](https://pyreminer.com/learn) · X: [@Pyreminer](https://x.com/Pyreminer)
 
 ---
 
