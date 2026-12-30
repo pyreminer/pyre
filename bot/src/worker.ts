@@ -94,15 +94,19 @@ async function saveState(kv: KVNamespace, state: KeeperState): Promise<void> {
   await kv.put(STATE_KEY, JSON.stringify(state));
 }
 
-async function runTick(env: Env): Promise<Record<string, unknown>> {
-  const locked = await env.PYRE_KEEPER_STATE.get(LOCK_KEY);
-  if (locked) {
-    return { skipped: true, reason: "lock_active" };
-  }
-  await env.PYRE_KEEPER_STATE.put(LOCK_KEY, "1", { expirationTtl: 60 });
+let inFlightTick: Promise<Record<string, unknown>> | null = null;
 
+function runTick(env: Env): Promise<Record<string, unknown>> {
+  if (inFlightTick) return inFlightTick;
+  inFlightTick = executeTick(env).finally(() => {
+    inFlightTick = null;
+  });
+  return inFlightTick;
+}
+
+async function executeTick(env: Env): Promise<Record<string, unknown>> {
   const actions: string[] = [];
-  try {
+  {
     const { account, publicClient, walletClient } = makeClients(env);
     const boardAddress = env.BOARD_ADDRESS as Address;
     const treasuryAddress = env.TREASURY_ADDRESS as Address | undefined;
@@ -176,8 +180,16 @@ async function runTick(env: Env): Promise<Record<string, unknown>> {
       }
     }
 
-    // 4. Settle round when timer expires
-    if (startTime > 0n && now >= endTime) {
+    // 4. Settle round when timer expires (if 1-4s early due to client clock skew, wait briefly & settle now)
+    let settleNow = now;
+    if (startTime > 0n && endTime > settleNow && endTime - settleNow <= 4n) {
+      const waitMs = Number(endTime - settleNow + 1n) * 1000;
+      await new Promise((r) => setTimeout(r, waitMs));
+      const freshBlock = await publicClient.getBlock();
+      settleNow = freshBlock.timestamp;
+    }
+
+    if (startTime > 0n && settleNow >= endTime) {
       const onChainHash = await publicClient.readContract({
         address: boardAddress,
         abi: BOARD_ABI,
@@ -202,20 +214,28 @@ async function runTick(env: Env): Promise<Record<string, unknown>> {
           expirationTtl: 86400,
         });
 
-        const tx = await walletClient.writeContract({
-          address: boardAddress,
-          abi: BOARD_ABI,
-          functionName: "resetRound",
-          args: [revealSeed, nextSeedHash],
-        });
-        const receipt = await publicClient.waitForTransactionReceipt({ hash: tx });
-        if (receipt.status !== "success") {
-          throw new Error(`resetRound reverted: ${tx}`);
+        try {
+          const tx = await walletClient.writeContract({
+            address: boardAddress,
+            abi: BOARD_ABI,
+            functionName: "resetRound",
+            args: [revealSeed, nextSeedHash],
+          });
+          const receipt = await publicClient.waitForTransactionReceipt({ hash: tx });
+          if (receipt.status !== "success") {
+            throw new Error(`resetRound reverted: ${tx}`);
+          }
+          state.currentSeed = nextSeed;
+          await saveState(env.PYRE_KEEPER_STATE, state);
+          actions.push(`resetRound:${roundId}:${tx}`);
+        } catch (err) {
+          const msg = (err as Error).message || "";
+          if (msg.includes("RoundAlreadySettled") || msg.includes("RoundNotEnded")) {
+            actions.push("already_handled");
+          } else {
+            throw err;
+          }
         }
-
-        state.currentSeed = nextSeed;
-        await saveState(env.PYRE_KEEPER_STATE, state);
-        actions.push(`resetRound:${roundId}:${tx}`);
       }
     }
 
@@ -252,8 +272,6 @@ async function runTick(env: Env): Promise<Record<string, unknown>> {
       autoMiners: state.autoMiners.length,
       actions,
     };
-  } finally {
-    await env.PYRE_KEEPER_STATE.delete(LOCK_KEY);
   }
 }
 
