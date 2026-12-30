@@ -1,5 +1,5 @@
 import { defineChain, type Address } from "viem";
-import { createConfig, http } from "wagmi";
+import { createConfig, fallback, http } from "wagmi";
 import { injected, walletConnect } from "wagmi/connectors";
 
 export const inkSepolia = defineChain({
@@ -60,7 +60,11 @@ export const wagmiConfig = createConfig({
       ]
     : [injected()],
   transports: {
-    [inkMainnet.id]: http("https://rpc-gel.inkonchain.com"),
+    [inkMainnet.id]: fallback([
+      http("https://rpc-gel.inkonchain.com", { timeout: 6000 }),
+      http("https://rpc-qnd.inkonchain.com", { timeout: 6000 }),
+      http("https://ink.drpc.org", { timeout: 6000 }),
+    ]),
     [inkSepolia.id]: http("https://rpc-gel-sepolia.inkonchain.com"),
   },
 });

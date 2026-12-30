@@ -58,10 +58,12 @@ export function MineView() {
     address: CONTRACTS.board,
     abi: PYRE_BOARD_ABI,
     functionName: "getCurrentBoard",
+    chainId: ACTIVE_CHAIN.id,
     query: { enabled: IS_DEPLOYED, refetchInterval: 2500 },
   });
 
-  const roundId = boardData ? boardData[0] : 1n;
+  const isBoardLoaded = Boolean(boardData);
+  const roundId = boardData ? boardData[0] : 0n;
   const startTime = boardData ? Number(boardData[1]) : 0;
   const endTime = boardData ? Number(boardData[2]) : 0;
   const distributionMask = boardData ? Number(boardData[3]) : PREVIEW_MASK;
@@ -108,6 +110,7 @@ export function MineView() {
     address: CONTRACTS.token,
     abi: PYRE_TOKEN_ABI,
     functionName: "totalBurned",
+    chainId: ACTIVE_CHAIN.id,
     query: { enabled: IS_DEPLOYED, refetchInterval: 8000 },
   });
 
@@ -116,6 +119,7 @@ export function MineView() {
     abi: PYRE_BOARD_ABI,
     functionName: "getRecentRounds",
     args: [1n],
+    chainId: ACTIVE_CHAIN.id,
     query: { enabled: IS_DEPLOYED && roundId > 1n, refetchInterval: 3000 },
   });
 
@@ -366,7 +370,7 @@ export function MineView() {
           </div>
           <div className="mt-1 flex items-baseline justify-between">
             <span className="font-head text-4xl font-black leading-none text-[#f5f5f2]">
-              #{roundId.toString()}
+              {isBoardLoaded ? `#${roundId.toString()}` : "#…"}
             </span>
             <span
               className={`font-mono-num text-sm font-bold ${
